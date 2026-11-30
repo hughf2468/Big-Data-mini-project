@@ -1,24 +1,17 @@
 #Initial import of modules
-import sys
-import os.path
-from atlasopenmagic import install_from_environment
 import numpy as np # for numerical calculations such as histogramming
 import matplotlib.pyplot as plt # for plotting
-import matplotlib_inline # to edit the inline plot format
 #matplotlib_inline.backend_inline.set_matplotlib_formats('pdf', 'svg') # to make plots in pdf (vector) format
 from matplotlib.ticker import AutoMinorLocator # for minor ticks
 import uproot # for reading .root files
 import awkward as ak # to represent nested data in columnar format
 import vector # for 4-momentum calculations
 import time # for printing time stamps
-import requests # for file gathering, if needed
 #Unit definitions, as stored in the data files
-MeV = 0.001
 GeV = 1.0
 #Import the atlasopenmagic module (through which the dataset can be accessed)
 import atlasopenmagic as atom
 #Load the release.
-atom.available_releases()
 atom.set_release('2025e-13tev-beta')
 
 'Example 1 (Only the parts used in Final Analysis)'
@@ -312,6 +305,8 @@ plt.text(0.1, # x
 
 # draw the legend
 my_legend = main_axes.legend( frameon=False, fontsize=16 ) # no box around the legend
+
+
 
 'Cell 61'
 
