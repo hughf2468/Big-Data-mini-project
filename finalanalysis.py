@@ -306,6 +306,8 @@ plt.text(0.1, # x
 # draw the legend
 my_legend = main_axes.legend( frameon=False, fontsize=16 ) # no box around the legend
 
+plt.savefig("opendataplot.png", dpi=200)
+plt.show()
 
 
 'Cell 61'
