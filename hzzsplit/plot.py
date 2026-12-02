@@ -30,7 +30,7 @@ bin_centres = np.arange(start=xmin+step_size/2, # The interval includes this val
 
 #load previously saved colours from agenda.
 agenda = json.load(open("/shareddata/agenda.json"))
-colours = agenda["colors"]
+colours = agenda["colours"]
 #Load worker outputs
 files = sorted(glob.glob("/shareddata/output/*.npz"))
 
@@ -175,7 +175,9 @@ plt.text(0.1, # x
 # draw the legend
 my_legend = main_axes.legend( frameon=False, fontsize=16 ) # no box around the legend
 
-plt.savefig("opendataplot.png", dpi=200)
+#create results folder if it doesn't exist currently.
+os.makedirs("/results", exist_ok=True)
+plt.savefig("/results/opendataplot.png", dpi=200)
 #plt.show()
 
 
