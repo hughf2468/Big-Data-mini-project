@@ -1,0 +1,42 @@
+#extension fields, like functions in python but in yaml.
+x-worker: &worker
+ build: .
+ command: python worker.py
+ #use same shared volume as everyone else.
+ volumes: [hzzdata:/shareddata]
+ #Will not run unless agenda constructed sucessfully.
+ depends_on: 
+  agendaconstruct: {condition: service_completed_successfully}
+
+x-env: &env
+ N_WORKERS: "4"
+ LUMI: "36.6"
+ FRACTION: "1.0"
+
+services:
+ agendaconstruct:
+  build: .
+  command: python agendaconstruct.py
+  volumes: [hzzdata:/shareddata]
+  environment: *env
+
+ #Create 4 worker containers based on x-worker and x-env above.
+ worker0: {<<: *worker, environment: {<<: *env, WORKER_ID: 0}}
+ worker1: {<<: *worker, environment: {<<: *env, WORKER_ID: 1}}
+ worker2: {<<: *worker, environment: {<<: *env, WORKER_ID: 2}}
+ worker3: {<<: *worker, environment: {<<: *env, WORKER_ID: 3}}
+
+ plot:
+  build: .
+  command: python plot.py
+  environment: *env
+  #./results:/results maps the container's results folder back here.
+  volumes: [hzzdata:/shareddata, ./results:/results]
+  depends_on:
+   worker0: {condition: service_completed_successfully}
+   worker1: {condition: service_completed_successfully}
+   worker2: {condition: service_completed_successfully}
+   worker3: {condition: service_completed_successfully}
+
+volumes:
+ hzzdata:
