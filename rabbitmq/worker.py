@@ -6,25 +6,29 @@ import numpy as np
 import uproot
 import awkward as ak
 import time
+import traceback
+
 
 from defs import *
+from rabbitmqconfig import config_connection, config_channel
 
 #Retrieve number of workers and worker ID
-my_id = int(os.environ["WORKER_ID"])
-num_workers = int(os.environ["N_WORKERS"])
+#my_id = int(os.environ["WORKER_ID"])
+#num_workers = int(os.environ["N_WORKERS"])
 #Retrieve fraction of all events analysed.
 fraction = float(os.environ["FRACTION"])
 
 #Load agenda made eralier
-tasks=json.load(open("/shareddata/agenda.json"))["tasks"]
+#tasks=json.load(open("/shareddata/agenda.json"))["tasks"]
 #Make output directory if it doesn't already exist.
 os.makedirs("/shareddata/output", exist_ok=True)
 
-for i, task in enumerate(tasks):
-    outfile = ("/shareddata/output/"+str(i)+".npz")
-    #Skip if not my task or already done.
-    if (i%num_workers) != my_id or os.path.exists(outfile):
-        continue
+def do_task(task):
+    #outfiles now named by id.
+    outfile = ("/shareddata/output/"+str(task["id"])+".npz")
+    #Skip if already done.
+    if os.path.exists(outfile):
+        return
     s = task["sample"]
     val = task["url"]
     start = time.time()
@@ -96,3 +100,32 @@ for i, task in enumerate(tasks):
     np.savez(outfile+".tmp.npz", sample=s, mass=ak.to_numpy(result["mass"]), weight = ak.to_numpy(result["totalWeight"]))
     #Rename when finished writing. This means that if the worker crashes, its output doesn't count.
     os.rename(outfile+".tmp.npz", outfile)
+
+#Open and publish available tasks on a rabbitmq queue.
+#Initialise and configure connection and channel.
+connection = config_connection()
+channel = connection.channel()
+config_channel(channel)
+
+#Constantly check for new tasks.
+while True:
+    #Load task from queue.
+    method_frame, properties, body = channel.basic_get("tasks")
+    #if queue is empty, shut connection.
+    if method_frame==None:
+        break
+    #Retrieve task from json object.
+    task = json.loads(body)
+    try:
+        #attempt the task
+        do_task(task)
+    except Exception:
+        #Report exception information. Turns out this was very much required.
+        traceback.print_exc()
+        #Requeue on failure
+        channel.basic_nack(method_frame.delivery_tag, requeue=True)
+    else:
+        channel.basic_ack(method_frame.delivery_tag)
+
+
+

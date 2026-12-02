@@ -9,22 +9,32 @@ x-worker: &worker
   agendaconstruct: {condition: service_completed_successfully}
 
 x-env: &env
- N_WORKERS: "4"
+ RABBITMQ_URL: amqp://username:password@rabbitmq:5672/%2F
+ #N_WORKERS: "4"
  LUMI: "36.6"
  FRACTION: "1.0"
 
 services:
+ rabbitmq:
+  #use a ready made rabbitmq image
+  image: rabbitmq:3-management
+  ports: ["15672:15672"]
+  #create secure username and password.
+  environment:
+   RABBITMQ_DEFAULT_USER: username
+   RABBITMQ_DEFAULT_PASS: password
+  volumes: [rabbitdata:/var/lib/rabbitmq]
+
  agendaconstruct:
   build: .
   command: python agendaconstruct.py
   volumes: [hzzdata:/shareddata]
   environment: *env
+  depends_on:
+   rabbitmq: {condition: service_started}
 
- #Create 4 worker containers based on x-worker and x-env above.
- worker0: {<<: *worker, environment: {<<: *env, WORKER_ID: 0}}
- worker1: {<<: *worker, environment: {<<: *env, WORKER_ID: 1}}
- worker2: {<<: *worker, environment: {<<: *env, WORKER_ID: 2}}
- worker3: {<<: *worker, environment: {<<: *env, WORKER_ID: 3}}
+ #Create worker containers based on x-worker and x-env above.
+ worker: {<<: *worker, environment: *env}
 
  plot:
   build: .
@@ -33,10 +43,9 @@ services:
   #./results:/results maps the container's results folder back here.
   volumes: [hzzdata:/shareddata, ./results:/results]
   depends_on:
-   worker0: {condition: service_completed_successfully}
-   worker1: {condition: service_completed_successfully}
-   worker2: {condition: service_completed_successfully}
-   worker3: {condition: service_completed_successfully}
+   #now starts after agendaconstruct
+   agendaconstruct: {condition: service_completed_successfully}
 
 volumes:
  hzzdata:
+ rabbitdata:
