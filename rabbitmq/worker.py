@@ -127,5 +127,5 @@ while True:
     else:
         channel.basic_ack(method_frame.delivery_tag)
 
-
+connection.close()
 
