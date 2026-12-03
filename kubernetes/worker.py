@@ -7,6 +7,7 @@ import uproot
 import awkward as ak
 import time
 import traceback
+import signal
 
 
 from defs import *
@@ -101,31 +102,42 @@ def do_task(task):
     #Rename when finished writing. This means that if the worker crashes, its output doesn't count.
     os.rename(outfile+".tmp.npz", outfile)
 
-#Open and publish available tasks on a rabbitmq queue.
 #Initialise and configure connection and channel.
 connection = config_connection()
 channel = connection.channel()
 config_channel(channel)
+#tells the broker to only assign 1 message at once. good practice for uneven tasks.
+channel.basic_qos(prefetch_count=1)
+
+#In the absence of any signal, the worker keeps running.
+not_closed=True
+def signal_received(signum, frame):
+    print("shutdown request recieved")
+    global not_closed
+    not_closed=False
+signal.signal(signal.SIGTERM, signal_received)
+signal.signal(signal.SIGINT, signal_received)
 
 #Constantly check for new tasks.
-while True:
-    #Load task from queue.
-    method_frame, properties, body = channel.basic_get("tasks")
-    #if queue is empty, shut connection.
-    if method_frame==None:
-        break
-    #Retrieve task from json object.
-    task = json.loads(body)
-    try:
-        #attempt the task
-        do_task(task)
-    except Exception:
-        #Report exception information. Turns out this was very much required.
-        traceback.print_exc()
-        #Requeue on failure
-        channel.basic_nack(method_frame.delivery_tag, requeue=True)
-    else:
-        channel.basic_ack(method_frame.delivery_tag)
+while not_closed:
+    #recieve tasks from queue (if there are any). 
+    #channel.consume() is required for use in a for loop.
+    for method_frame, properties, body in channel.consume('tasks', inactivity_timeout=5):
+        #if queue is empty, retry.
+        if method_frame==None:
+            break
+        try:
+            #Retrieve task from json object.
+            task = json.loads(body)
+            #attempt the task
+            do_task(task)
+        except Exception:
+            #Report exception information. Turns out this was very much required.
+            traceback.print_exc()
+            #Requeue on failure
+            channel.basic_nack(method_frame.delivery_tag, requeue=True)
+        else:
+            channel.basic_ack(method_frame.delivery_tag)
 
 connection.close()
 
