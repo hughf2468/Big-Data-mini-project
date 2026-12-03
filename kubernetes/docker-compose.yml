@@ -1,0 +1,51 @@
+#extension fields, like functions in python but in yaml.
+x-worker: &worker
+ build: .
+ command: python worker.py
+ #use same shared volume as everyone else.
+ volumes: [hzzdata:/shareddata]
+ #Will not run unless agenda constructed sucessfully.
+ depends_on: 
+  agendaconstruct: {condition: service_completed_successfully}
+
+x-env: &env
+ RABBITMQ_URL: amqp://username:password@rabbitmq:5672/%2F
+ #N_WORKERS: "4"
+ LUMI: "36.6"
+ FRACTION: "1.0"
+
+services:
+ rabbitmq:
+  #use a ready made rabbitmq image
+  image: rabbitmq:3-management
+  ports: ["15672:15672"]
+  #create secure username and password.
+  environment:
+   RABBITMQ_DEFAULT_USER: username
+   RABBITMQ_DEFAULT_PASS: password
+  volumes: [rabbitdata:/var/lib/rabbitmq]
+
+ agendaconstruct:
+  build: .
+  command: python agendaconstruct.py
+  volumes: [hzzdata:/shareddata]
+  environment: *env
+  depends_on:
+   rabbitmq: {condition: service_started}
+
+ #Create worker containers based on x-worker and x-env above.
+ worker: {<<: *worker, environment: *env}
+
+ plot:
+  build: .
+  command: python plot.py
+  environment: *env
+  #./results:/results maps the container's results folder back here.
+  volumes: [hzzdata:/shareddata, ./results:/results]
+  depends_on:
+   #now starts after agendaconstruct
+   agendaconstruct: {condition: service_completed_successfully}
+
+volumes:
+ hzzdata:
+ rabbitdata:
