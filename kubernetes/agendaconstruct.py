@@ -36,10 +36,6 @@ connection = config_connection()
 channel = connection.channel()
 config_channel(channel)
 
-#Delete any leftover messages.
-channel.queue_purge("tasks")
-channel.queue_purge("dead_tasks")
-
 #Publish tasks
 for t in tasks:
     #delivery_mode = 2 saves it to disk, so if the broker restarts it isn't lost.
