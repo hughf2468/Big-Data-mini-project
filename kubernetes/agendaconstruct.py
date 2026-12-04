@@ -2,9 +2,27 @@
 import json
 import pika
 import os
+import sys
 import atlasopenmagic as atom
 from defs import defs
 from rabbitmqconfig import config_connection, config_channel
+
+#helper function to load a json file if it exists.
+#returns a starter dictionary if not.
+def load_json_if_present(path, starter):
+    if os.path.exists(path):
+        with open(path) as r:
+            return json.load(r)
+    else:
+        return starter
+
+def json_dump(path, data):
+    #write the data to a temporary file first to avoid incomplete data being read.
+    #Same thing as in worker.py
+    temp = path+".tmp"
+    with open(temp, "w") as w:
+        json.dump(data, w)
+    os.replace(temp, path)
 
 atom.set_release('2025e-13tev-beta')
 skim = "exactly4lep"
@@ -15,20 +33,32 @@ colours = {}
 for s in samples:
     colours[s]=samples[s].get("color")
 
+#Loads a list of preattempted urls. 
+# Means that later runs of agendaconstruct do not repeat work.
+prevattempted = load_json_if_present("/shareddata/attempted.json", {"last_run":0, "urls":[]})
+#Contains attempted urls (keys) and their repective run ids. 
+attemptedurls = prevattempted["urls"]
+current_run = prevattempted["last_run"]+1
+
 #Extract .root files corresponding to each sample.
 tasks=[]
 for s in samples:
     for url in samples[s]["list"]:
-        #each task now gets an "id" to ensure that they are never repeated.
-        #This was previously achieved by if (i%num_workers) != my_id in workers.py, but now each worker gets served tasks one by one, this no longer works.
-        tasks.append({"id": len(tasks), "sample":s, "url":str(url)})
+        strurl = str(url)
+        if strurl not in attemptedurls:
+            #each task now gets an local "id" and "run" identifier to ensure that they are never repeated.
+            tasks.append({"id": len(tasks), "run": current_run, "sample":s, "url":str(url)})
+
+if len(tasks) == 0:
+    print("no new data")
+    sys.exit(0)
 
 #combine both into a single dictionary
 #tasks replaced with expected len(tasks). tasks now found in the rabbitmq queues.
 agenda = {"colours":colours, "n_tasks":len(tasks)}
-#output to json file.
-with open("/shareddata/agenda.json", "w") as f:
-    json.dump(agenda, f)
+#output to json file (using new function).
+json_dump("/shareddata/agenda.json", agenda)
+
 
 #Open and publish available tasks on a rabbitmq queue.
 #Initialise and configure connection and channel.
@@ -43,4 +73,12 @@ for t in tasks:
 
 connection.close()
 
+#update the attempted files.
+for t in tasks:
+    #store run identifier next to respective url key.
+    prevattempted[t["url"]] = current_run
+#update last run
+prevattempted["last_run"] = current_run
+json_dump("/shareddata/attempted.json", prevattempted)
+    
 
