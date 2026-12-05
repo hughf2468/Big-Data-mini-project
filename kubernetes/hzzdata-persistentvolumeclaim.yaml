@@ -6,7 +6,9 @@ metadata:
   name: hzzdata
 spec:
   accessModes:
+  #only works on a single node cluster. Talk about this in report.
     - ReadWriteOnce
   resources:
     requests:
-      storage: 100Mi
+      #up request to avoid issues.
+      storage: 5Gi

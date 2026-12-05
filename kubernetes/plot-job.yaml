@@ -1,29 +1,26 @@
-apiVersion: apps/v1
-kind: Deployment
+#run for a plot:  kubectl create -f plot-job.yaml
+apiVersion: batch/v1
+kind: Job
 metadata:
-  annotations:
-    kompose.cmd: kompose convert
-    kompose.version: 1.39.0 (HEAD)
+  generateName: plot-
   labels:
     io.kompose.service: plot
-  name: plot
 spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      io.kompose.service: plot
-  strategy:
-    type: Recreate
+  backoffLimit: 0
+  activeDeadlineSeconds: 21600 
+  # give up after 6 h so a dead task cannot hold it forever        
+  ttlSecondsAfterFinished: 86400
   template:
     metadata:
-      annotations:
-        kompose.cmd: kompose convert
-        kompose.version: 1.39.0 (HEAD)
       labels:
         io.kompose.service: plot
     spec:
+      restartPolicy: Never
       containers:
-        - args:
+        - name: plot
+          image: plot
+          imagePullPolicy: IfNotPresent
+          command:
             - python
             - plot.py
           env:
@@ -33,14 +30,11 @@ spec:
               value: "36.6"
             - name: RABBITMQ_URL
               value: amqp://username:password@rabbitmq:5672/%2F
-          image: plot
-          name: plot
           volumeMounts:
             - mountPath: /shareddata
               name: hzzdata
             - mountPath: /results
               name: plot-claim1
-      restartPolicy: Always
       volumes:
         - name: hzzdata
           persistentVolumeClaim:

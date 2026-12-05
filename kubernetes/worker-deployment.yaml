@@ -8,7 +8,8 @@ metadata:
     io.kompose.service: worker
   name: worker
 spec:
-  replicas: 1
+  #instead of --scale worker=4 in compose.
+  replicas: 4
   selector:
     matchLabels:
       io.kompose.service: worker
@@ -22,6 +23,8 @@ spec:
       labels:
         io.kompose.service: worker
     spec:
+      #Required for the SIGTERM handling code to have time to shut down.
+      terminationGracePeriodSeconds: 600
       containers:
         - args:
             - python
@@ -35,11 +38,28 @@ spec:
               value: amqp://username:password@rabbitmq:5672/%2F
           image: worker
           name: worker
+          imagePullPolicy: IfNotPresent
           volumeMounts:
             - mountPath: /shareddata
               name: hzzdata
+          #Guess some resource limits for the moment
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              memory: 3Gi
+          volumeMounts:
+            - mountPath: /shareddata
+              name: hzzdata 
+              #"Scratch" directory for downloaded files
+            - mountPath: /tmp
+              name: scratch
       restartPolicy: Always
       volumes:
         - name: hzzdata
           persistentVolumeClaim:
             claimName: hzzdata
+        - name: scratch
+          emptyDir:
+            sizeLimit: 5Gi

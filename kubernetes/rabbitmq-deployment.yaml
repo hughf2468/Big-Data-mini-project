@@ -22,6 +22,8 @@ spec:
       labels:
         io.kompose.service: rabbitmq
     spec:
+      #fixed hostname keeps the message queue findable.
+      hostname: rabbitmq
       containers:
         - env:
             - name: RABBITMQ_DEFAULT_PASS
@@ -31,8 +33,20 @@ spec:
           image: rabbitmq:3-management
           name: rabbitmq
           ports:
+            #amqp port for workers
+            - containerPort: 5672
+              protocol: TCP
             - containerPort: 15672
               protocol: TCP
+          #service only routes to the pod when rabbitmq is ready.
+          #This is mostly redundant as config_connection already tries 30x
+          #but worth having as a backup.
+          readinessProbe:
+            exec:
+              command: ["rabbitmq-diagnostics", "-q", "ping"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 10
           volumeMounts:
             - mountPath: /var/lib/rabbitmq
               name: rabbitdata
