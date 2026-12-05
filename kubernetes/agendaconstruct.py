@@ -56,8 +56,10 @@ if len(tasks) == 0:
 #combine both into a single dictionary
 #tasks replaced with expected len(tasks). tasks now found in the rabbitmq queues.
 agenda = {"colours":colours, "n_tasks":len(tasks)}
-#output to json file (using new function).
-json_dump("/shareddata/agenda.json", agenda)
+#create agenda folder if it no exist.
+os.makedirs("/shareddata/agenda", exist_ok=True)
+#output to json file corresponding to each session (using new function).
+json_dump("/shareddata/agenda/"+str(current_session)+".json", agenda)
 
 
 #Open and publish available tasks on a rabbitmq queue.
@@ -76,9 +78,9 @@ connection.close()
 #update the attempted files.
 for t in tasks:
     #store run identifier next to respective url key.
-    prevattempted[t["url"]] = current_session
+    attemptedurls[t["url"]] = current_session
 #update last run
-prevattempted["last_run"] = current_session
+prevattempted["last_session_id"] = current_session
 json_dump("/shareddata/attempted.json", prevattempted)
     
 
