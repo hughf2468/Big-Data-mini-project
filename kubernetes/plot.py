@@ -31,9 +31,9 @@ bin_centres = np.arange(start=xmin+step_size/2, # The interval includes this val
                         step=step_size ) # Spacing between values
 
 #load previously saved colours and task number from agenda.
-agenda = json.load(open("/shareddata/agenda.json"))
-colours = agenda["colours"]
-n_tasks = agenda["n_tasks"]
+# agenda = json.load(open("/shareddata/agenda.json"))
+# colours = agenda["colours"]
+# n_tasks = agenda["n_tasks"]
 
 #Configure rabbitmq
 connection = config_connection()
@@ -41,19 +41,59 @@ channel = connection.channel()
 config_channel(channel)
 
 while True:
-    #Load worker outputs
-    files = sorted(glob.glob("/shareddata/output/*/*.npz"))
-    #Break if files output is complete.
-    if len(files) >= n_tasks:
+    colours = {}
+    files = []
+    incomplete_sessions = []
+    #Now iterates over several potential agenda files.
+    for apath in sorted(glob.glob("/shareddata/agenda/*.json")):
+        #Extract corresponding session_id
+        session_id = os.path.splitext(os.path.basename(apath))[0]
+        #load this agenda.
+        with open(apath) as a:
+            agenda = json.load(a)
+        #collect colours for each sample name
+        for sample_name, colour in agenda["colours"].items():
+            colours.setdefault(sample_name, colour)
+
+        #Find finished outputs for this session only.
+        session_finished_outs = []
+        for opath in sorted(glob.glob("/shareddata/output/"+session_id+"/*.npz")):
+            #exclude unfinished files.
+            if not opath.endswith(".tmp.npz"):
+                session_finished_outs.append(opath)
+
+        #Check for the completeness of this agenda session's tasks.
+        no_finished = len(session_finished_outs)
+        no_needed = agenda["n_tasks"]
+        if no_finished < no_needed:
+            incomplete_sessions.append("Session "+session_id+" is "+str(100*no_finished/no_needed)+"% complete.")
+
+        #Append each found file one by one to the files list.
+        files.extend(session_finished_outs)
+
+    #Proceed to plot if there are no incomplete files.
+    if not incomplete_sessions:
         break
-    #End program if uncompletable tasks are detected. 
-    #passive=True means it won't create the queue if it doesn't exist.
-    dead_queue = channel.queue_declare("dead_tasks", durable=True, passive=True)
-    dead_count = dead_queue.method.message_count
-    if dead_count:
-        raise SystemExit("Tasks failed after 3 attempts.")
-    #wait a bit before checking again.
+    #otherwise wait a bit to see if they finish up.
+    print("waiting for incomplete files")
+    print(incomplete_sessions)
     time.sleep(5)
+
+
+# while True:
+#     #Load worker outputs
+#     files = sorted(glob.glob("/shareddata/output/*/*.npz"))
+#     #Break if files output is complete.
+#     if len(files) >= n_tasks:
+#         break
+#     #End program if uncompletable tasks are detected. 
+#     #passive=True means it won't create the queue if it doesn't exist.
+#     dead_queue = channel.queue_declare("dead_tasks", durable=True, passive=True)
+#     dead_count = dead_queue.method.message_count
+#     if dead_count:
+#         raise SystemExit("Tasks failed after 3 attempts.")
+#     #wait a bit before checking again.
+#     time.sleep(5)
 #close conneciton
 connection.close()
 
