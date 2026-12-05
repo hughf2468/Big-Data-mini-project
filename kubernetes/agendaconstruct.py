@@ -35,10 +35,10 @@ for s in samples:
 
 #Loads a list of preattempted urls. 
 # Means that later runs of agendaconstruct do not repeat work.
-prevattempted = load_json_if_present("/shareddata/attempted.json", {"last_run":0, "urls":[]})
+prevattempted = load_json_if_present("/shareddata/attempted.json", {"last_session_id":0, "urls":{}})
 #Contains attempted urls (keys) and their repective run ids. 
 attemptedurls = prevattempted["urls"]
-current_run = prevattempted["last_run"]+1
+current_session = prevattempted["last_session_id"]+1
 
 #Extract .root files corresponding to each sample.
 tasks=[]
@@ -47,7 +47,7 @@ for s in samples:
         strurl = str(url)
         if strurl not in attemptedurls:
             #each task now gets an local "id" and "run" identifier to ensure that they are never repeated.
-            tasks.append({"id": len(tasks), "run": current_run, "sample":s, "url":str(url)})
+            tasks.append({"task_id": len(tasks), "session_id": current_session, "sample":s, "url":str(url)})
 
 if len(tasks) == 0:
     print("no new data")
@@ -76,9 +76,9 @@ connection.close()
 #update the attempted files.
 for t in tasks:
     #store run identifier next to respective url key.
-    prevattempted[t["url"]] = current_run
+    prevattempted[t["url"]] = current_session
 #update last run
-prevattempted["last_run"] = current_run
+prevattempted["last_run"] = current_session
 json_dump("/shareddata/attempted.json", prevattempted)
     
 

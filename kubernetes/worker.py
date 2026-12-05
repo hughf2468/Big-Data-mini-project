@@ -25,8 +25,11 @@ fraction = float(os.environ["FRACTION"])
 os.makedirs("/shareddata/output", exist_ok=True)
 
 def do_task(task):
-    #outfiles now named by id.
-    outfile = ("/shareddata/output/"+str(task["id"])+".npz")
+    curr_session = str(task["session_id"])
+    #Make session directory if it doesn't already exist.
+    os.makedirs("/shareddata/output/"+curr_session, exist_ok=True)
+    #outfiles now named by id and placed in session directories.
+    outfile = ("/shareddata/output/"+curr_session+"/"+str(task["task_id"])+".npz")
     #Skip if already done.
     if os.path.exists(outfile):
         return

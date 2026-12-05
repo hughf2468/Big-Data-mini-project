@@ -42,7 +42,7 @@ config_channel(channel)
 
 while True:
     #Load worker outputs
-    files = sorted(glob.glob("/shareddata/output/*.npz"))
+    files = sorted(glob.glob("/shareddata/output/*/*.npz"))
     #Break if files output is complete.
     if len(files) >= n_tasks:
         break
