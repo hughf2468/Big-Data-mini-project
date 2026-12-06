@@ -24,7 +24,7 @@ def json_dump(path, data):
         json.dump(data, w)
     os.replace(temp, path)
 
-atom.set_release('2025e-13tev-beta')
+atom.set_release(os.environ.get("ATOM_RELEASE"))
 skim = "exactly4lep"
 samples   = atom.build_dataset(defs, skim=skim, protocol='https', cache=True)
 

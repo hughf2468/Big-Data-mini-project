@@ -27,6 +27,8 @@ spec:
               value: "1.0"
             - name: LUMI
               value: "36.6"
+            - name: ATOM_RELEASE
+              value: "2025e-13tev-beta"
             - name: RABBITMQ_URL
               value: amqp://username:password@rabbitmq:5672/%2F
           volumeMounts:
