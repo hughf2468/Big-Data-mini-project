@@ -9,5 +9,6 @@ fs = s3fs.S3FileSystem(
     client_kwargs={"endpoint_url": os.environ["S3_ENDPOINT"]},
     config_kwargs={"s3": {"addressing_style": "path"}},
 )
-#make shared folder if it doesn't yet exist
-fs.makedirs("hzz", exist_ok=True)
+#make shared folder if it doesn't yet exist.
+#shareddata to match before.
+fs.makedirs("shareddata", exist_ok=True)

@@ -36,12 +36,15 @@ spec:
               value: "36.6"
             - name: RABBITMQ_URL
               value: amqp://username:password@rabbitmq:5672/%2F
+            - name: S3_ENDPOINT
+              value: http://seaweedfs:8333
+            - name: S3_KEY
+              value: username
+            - name: S3_SECRET
+              value: password
           image: worker
           name: worker
           imagePullPolicy: IfNotPresent
-          volumeMounts:
-            - mountPath: /shareddata
-              name: hzzdata
           #Guess some resource limits for the moment
           resources:
             requests:
@@ -50,16 +53,11 @@ spec:
             limits:
               memory: 3Gi
           volumeMounts:
-            - mountPath: /shareddata
-              name: hzzdata 
               #"Scratch" directory for downloaded files
             - mountPath: /tmp
               name: scratch
       restartPolicy: Always
       volumes:
-        - name: hzzdata
-          persistentVolumeClaim:
-            claimName: hzzdata
         - name: scratch
           emptyDir:
             sizeLimit: 5Gi

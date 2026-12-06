@@ -6,23 +6,20 @@ import sys
 import atlasopenmagic as atom
 from defs import defs
 from rabbitmqconfig import config_connection, config_channel
+from sharedstorageconfig import fs
 
 #helper function to load a json file if it exists.
 #returns a starter dictionary if not.
 def load_json_if_present(path, starter):
-    if os.path.exists(path):
-        with open(path) as r:
+    if fs.exists(path):
+        with fs.open(path) as r:
             return json.load(r)
     else:
         return starter
 
 def json_dump(path, data):
-    #write the data to a temporary file first to avoid incomplete data being read.
-    #Same thing as in worker.py
-    temp = path+".tmp"
-    with open(temp, "w") as w:
-        json.dump(data, w)
-    os.replace(temp, path)
+    #construct the json file and upload to seaweedfs.
+    fs.pipe_file(path, json.dumps(data).encode())
 
 atom.set_release(os.environ.get("ATOM_RELEASE"))
 skim = "exactly4lep"
@@ -35,7 +32,7 @@ for s in samples:
 
 #Loads a list of preattempted urls. 
 # Means that later runs of agendaconstruct do not repeat work.
-prevattempted = load_json_if_present("/shareddata/attempted.json", {"last_session_id":0, "urls":{}})
+prevattempted = load_json_if_present("shareddata/attempted.json", {"last_session_id":0, "urls":{}})
 #Contains attempted urls (keys) and their repective run ids. 
 attemptedurls = prevattempted["urls"]
 current_session = prevattempted["last_session_id"]+1
@@ -56,10 +53,8 @@ if len(tasks) == 0:
 #combine both into a single dictionary
 #tasks replaced with expected len(tasks). tasks now found in the rabbitmq queues.
 agenda = {"colours":colours, "n_tasks":len(tasks)}
-#create agenda folder if it no exist.
-os.makedirs("/shareddata/agenda", exist_ok=True)
 #output to json file corresponding to each session (using new function).
-json_dump("/shareddata/agenda/"+str(current_session)+".json", agenda)
+json_dump("shareddata/agenda/"+str(current_session)+".json", agenda)
 
 
 #Open and publish available tasks on a rabbitmq queue.
@@ -81,6 +76,6 @@ for t in tasks:
     attemptedurls[t["url"]] = current_session
 #update last run
 prevattempted["last_session_id"] = current_session
-json_dump("/shareddata/attempted.json", prevattempted)
+json_dump("shareddata/attempted.json", prevattempted)
     
 

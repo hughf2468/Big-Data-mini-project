@@ -30,15 +30,10 @@ spec:
               value: "36.6"
             - name: RABBITMQ_URL
               value: amqp://username:password@rabbitmq:5672/%2F
-          volumeMounts:
-            - mountPath: /shareddata
-              name: hzzdata
-            - mountPath: /results
-              name: plot-claim1
-      volumes:
-        - name: hzzdata
-          persistentVolumeClaim:
-            claimName: hzzdata
-        - name: plot-claim1
-          persistentVolumeClaim:
-            claimName: plot-claim1
+            - name: S3_ENDPOINT
+              value: http://seaweedfs:8333
+            - name: S3_KEY
+              value: username
+            - name: S3_SECRET
+              value: password
+

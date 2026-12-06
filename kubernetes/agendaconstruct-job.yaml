@@ -31,10 +31,9 @@ spec:
               value: "2025e-13tev-beta"
             - name: RABBITMQ_URL
               value: amqp://username:password@rabbitmq:5672/%2F
-          volumeMounts:
-            - mountPath: /shareddata
-              name: hzzdata
-      volumes:
-        - name: hzzdata
-          persistentVolumeClaim:
-            claimName: hzzdata
+            - name: S3_ENDPOINT
+              value: http://seaweedfs:8333
+            - name: S3_KEY
+              value: username
+            - name: S3_SECRET
+              value: password

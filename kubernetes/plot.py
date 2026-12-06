@@ -1,4 +1,4 @@
-import glob
+import io
 import json
 import os
 import awkward as ak
@@ -11,6 +11,7 @@ from matplotlib.ticker import AutoMinorLocator
 import time
 
 from rabbitmqconfig import config_channel, config_connection
+from sharedstorageconfig import fs
 #Unit definitions, as stored in the data files
 GeV = 1.0
 lumi = float(os.environ['LUMI'])
@@ -46,12 +47,12 @@ while True:
     files = []
     incomplete_sessions = []
     #Now iterates over several potential agenda files.
-    for apath in sorted(glob.glob("/shareddata/agenda/*.json")):
+    for apath in sorted(fs.glob("shareddata/agenda/*.json")):
         
         #Extract corresponding session_id
         session_id = os.path.splitext(os.path.basename(apath))[0]
         #load this agenda.
-        with open(apath) as a:
+        with fs.open(apath) as a:
             agenda = json.load(a)
         #collect colours for each sample name is not already present.
         for sample_name, colour in agenda["colours"].items():
@@ -59,7 +60,7 @@ while True:
 
         #Find finished outputs for this session only.
         session_finished_outs = []
-        for opath in sorted(glob.glob("/shareddata/output/"+session_id+"/*.npz")):
+        for opath in sorted(fs.glob("shareddata/output/"+session_id+"/*.npz")):
             #exclude unfinished files.
             if not opath.endswith(".tmp.npz"):
                 session_finished_outs.append(opath)
@@ -87,7 +88,8 @@ connection.close()
 #Exctract results from folder and pair with respective sample.
 sample_results = {}
 for f in files:
-    with np.load(f) as d:
+    #download the whole object into RAM first so numpy can read it like a local file.
+    with np.load(io.BytesIO(fs.cat_file(f))) as d:
         #Appends results to sample_results["sample_name"] if it exists. If not, it creates a new entry.
         sample_results.setdefault(str(d['sample']), []).append((d['mass'], d['weight']))
 
@@ -228,6 +230,8 @@ my_legend = main_axes.legend( frameon=False, fontsize=16 ) # no box around the l
 #create results folder if it doesn't exist currently.
 os.makedirs("/results", exist_ok=True)
 plt.savefig("/results/opendataplot.png", dpi=200)
+#put output on the s3 storage
+fs.put("/results/opendataplot.png", "shareddata/results/opendataplot.png")
 #plt.show()
 
 

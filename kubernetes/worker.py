@@ -2,6 +2,7 @@
 
 import json
 import os
+import io
 import numpy as np
 import uproot
 import awkward as ak
@@ -12,26 +13,18 @@ import signal
 
 from defs import *
 from rabbitmqconfig import config_connection, config_channel
+from sharedstorageconfig import fs
 
-#Retrieve number of workers and worker ID
-#my_id = int(os.environ["WORKER_ID"])
-#num_workers = int(os.environ["N_WORKERS"])
 #Retrieve fraction of all events analysed.
 fraction = float(os.environ["FRACTION"])
 
-#Load agenda made eralier
-#tasks=json.load(open("/shareddata/agenda.json"))["tasks"]
-#Make output directory if it doesn't already exist.
-os.makedirs("/shareddata/output", exist_ok=True)
 
 def do_task(task):
     curr_session = str(task["session_id"])
-    #Make session directory if it doesn't already exist.
-    os.makedirs("/shareddata/output/"+curr_session, exist_ok=True)
     #outfiles now named by id and placed in session directories.
-    outfile = ("/shareddata/output/"+curr_session+"/"+str(task["task_id"])+".npz")
+    outfile = ("shareddata/output/"+curr_session+"/"+str(task["task_id"])+".npz")
     #Skip if already done.
-    if os.path.exists(outfile):
+    if fs.exists(outfile):
         return
     s = task["sample"]
     val = task["url"]
@@ -99,11 +92,12 @@ def do_task(task):
 
     #Output is concetenated awkward arrays
     result=ak.concatenate(sample_data)
-    #Write to a temporary .npz (numpy) file on the shared directory.
+    #Write to a .npz (numpy) file in a RAM based buffer. 
+    #upload when complete. Therefore no temporary file needed.
     #We only need mass and weight for plotting.
-    np.savez(outfile+".tmp.npz", sample=s, mass=ak.to_numpy(result["mass"]), weight = ak.to_numpy(result["totalWeight"]))
-    #Rename when finished writing. This means that if the worker crashes, its output doesn't count.
-    os.rename(outfile+".tmp.npz", outfile)
+    buffer = io.BytesIO()
+    np.savez(buffer, sample=s, mass=ak.to_numpy(result["mass"]), weight=ak.to_numpy(result["totalWeight"]))
+    fs.pipe_file(outfile, buffer.getvalue())
 
 #Initialise and configure connection and channel.
 connection = config_connection()
