@@ -41,8 +41,14 @@ channel = connection.channel()
 config_channel(channel)
 
 while True:
-    #Load worker outputs
-    files = sorted(glob.glob("/shareddata/output/*.npz"))
+    #Load worker outputs, excluding unfinished files
+    provisional_files = sorted(glob.glob("/shareddata/output/*.npz"))
+    #check for unfinished files.
+    files=[]
+    for f in provisional_files:
+        #exclude unfinished files.
+        if not f.endswith(".tmp.npz"):
+            files.append(f)
     #Break if files output is complete.
     if len(files) >= n_tasks:
         break
