@@ -18,12 +18,14 @@ spec:
       restartPolicy: Never
       containers:
         - name: plot
-          image: plot:new
+          image: plot:new5
           imagePullPolicy: IfNotPresent
           command:
             - python
             - plot.py
           env:
+            - name: PYTHONUNBUFFERED
+              value: "1"
             - name: FRACTION
               value: "1.0"
             - name: LUMI

@@ -37,6 +37,8 @@ channel = connection.channel()
 config_channel(channel)
 
 while True:
+    #need to refresh shared storage records.
+    fs.invalidate_cache()
     #Check if uncompletable tasks are detected. 
     #passive=True means it won't create the queue if it doesn't exist.
     dead_queue = channel.queue_declare("dead_tasks", durable=True, passive=True)
@@ -47,8 +49,10 @@ while True:
     files = []
     incomplete_sessions = []
     #Now iterates over several potential agenda files.
-    for apath in sorted(fs.glob("shareddata/agenda/*.json")):
-        
+    agenda_paths = fs.glob("shareddata/agenda/*.json")
+    if not agenda_paths:
+        incomplete_sessions.append("No agenda files yet")
+    for apath in sorted(agenda_paths):
         #Extract corresponding session_id
         session_id = os.path.splitext(os.path.basename(apath))[0]
         #load this agenda.

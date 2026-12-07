@@ -3,7 +3,7 @@
 set -e
 
 #build the docker image
-docker build -t worker:new -t plot:new -t agendaconstruct:new .
+docker build -t worker:new -t plot:new5 -t agendaconstruct:new .
 
 #Create a namespace "hzz" under which to group the code.
 #--dry-run=client -o yaml means the namespace yaml is printed to shell. This is then piped to apply.
