@@ -25,6 +25,8 @@ Stop and remove containers and delete shared volumes:
 
 The RabbitMQ web UI can be accessed at `http://localhost:15672`
 
+The username is "username" and password is "password".
+
 
 ## Running the Kubernetes code within the "kubernetes" directory.
 
@@ -54,5 +56,6 @@ The RabbitMQ web UI can be accessed at `http://localhost:15672`
 
 The SeaweedFS web UI can be accessed at `http://localhost:8888`
 
+The usernames are "username" and passwords are "password".
 
 
