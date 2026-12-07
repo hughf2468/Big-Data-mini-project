@@ -42,7 +42,7 @@ spec:
               value: username
             - name: S3_SECRET
               value: password
-          image: worker
+          image: worker:new
           name: worker
           imagePullPolicy: IfNotPresent
           #Guess some resource limits for the moment
