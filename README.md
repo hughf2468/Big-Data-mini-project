@@ -48,6 +48,8 @@ Wind down the deployments:
 
 ```./stop.sh```
 
+The number of workers can be changed within `worker-deployment.yaml` by adjusting `replicas:`. 
+
 The RabbitMQ web UI can be accessed at `http://localhost:15672`
 
 The SeaweedFS web UI can be accessed at `http://localhost:8888`
